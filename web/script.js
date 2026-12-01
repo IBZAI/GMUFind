@@ -76,12 +76,25 @@ async function loadItems() {
             return;
         }
 
-        itemsContainer.replaceChildren();
-        items.forEach(renderItemCard);
+        const searchInput = document.getElementById("item-search");
+        searchInput.addEventListener("input", () => updateResults(items));
+        updateResults(items);
     } catch (error) {
         console.error(error);
         showMessage("Could not load items. Make sure the server is running and refresh the page.");
     }
+}
+
+function updateResults(items) {
+    const keyword = document.getElementById("item-search").value.trim().toLowerCase();
+    const matches = items.filter(item => item.type.toLowerCase().includes(keyword) || item.description.toLowerCase().includes(keyword));
+
+    if (matches.length === 0) {
+        showMessage("No matching items.");
+        return;
+    }
+    itemsContainer.replaceChildren();
+    matches.forEach(renderItemCard);
 }
 
 //Replaces the item list with a single status message

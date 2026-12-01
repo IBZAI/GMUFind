@@ -90,7 +90,9 @@ nav a.active {
 }
 
 .browse-items h1 {
-    text-align: center;
+    text-align: left;
+    font-size: 28px;
+    margin: 0 0 16px;
 }
 
 #items-container {
@@ -127,4 +129,25 @@ nav a.active {
 
 .item-card p {
     margin: 10px 0;
+}
+
+label[for="item-search"] {
+    display: block;
+    margin-bottom: 8px;
+    font-weight: 600;
+}
+
+#item-search {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 420px;
+    padding: 10px 12px;
+    font: inherit;
+    border: 2px solid #ffcc33;
+    border-radius: 6px;
+}
+
+#item-search:focus-visible {
+    outline: 2px solid white;
+    outline-offset: 3px;
 }
