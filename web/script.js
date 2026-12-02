@@ -1,4 +1,3 @@
-
 const reportForm = document.querySelector(".report-form");
 const itemsContainer = document.getElementById("items-container");
 
@@ -61,6 +60,16 @@ if(reportForm)
 //Displays submitted items on the Browse Items page, loaded from GET /api/items
 if(itemsContainer)
     {
+    //Gets the filter button and filter options
+    const filterButton = document.getElementById("filter-button");
+    const filterOptions = document.getElementById("filter-options");
+
+    //Shows or hides the filter options when the button is clicked
+    filterButton.addEventListener("click", function() {
+        filterOptions.hidden = !filterOptions.hidden;
+        filterButton.setAttribute("aria-expanded", !filterOptions.hidden);
+    });
+
     loadItems();
 }
 
@@ -77,7 +86,26 @@ async function loadItems() {
         }
 
         const searchInput = document.getElementById("item-search");
+
+        //Gets the two filter dropdowns and the clear button
+        const typeFilter = document.getElementById("filter-type");
+        const locationFilter = document.getElementById("filter-location");
+        const clearFilters = document.getElementById("clear-filters");
+        //Fills the dropdowns using the reported items
+        populateFilters(items);
+        //Updates the results when the user searches
         searchInput.addEventListener("input", () => updateResults(items));
+
+        //Updates the results when either filter is changed
+        typeFilter.addEventListener("change", () => updateResults(items));
+        locationFilter.addEventListener("change", () => updateResults(items));
+        //Resets both filters when Clear Filters is clicked
+        clearFilters.addEventListener("click", function() {
+            typeFilter.value = "";
+            locationFilter.value = "";
+            updateResults(items);
+        });
+
         updateResults(items);
     } catch (error) {
         console.error(error);
@@ -85,9 +113,62 @@ async function loadItems() {
     }
 }
 
+//Fills the filter dropdowns with available item types and locations
+function populateFilters(items) {
+    const typeFilter = document.getElementById("filter-type");
+    const locationFilter = document.getElementById("filter-location");
+    //Stores the available types and locations
+    const types = [];
+    const locations = [];
+    //Goes through every reported item
+    items.forEach(function(item) {
+        //Adds the item type if it is not already in the array
+        if (!types.includes(item.type)) {
+            types.push(item.type);
+        }
+
+        //Adds the location if it is not already in the array
+        if (!locations.includes(item.location)) {
+            locations.push(item.location);
+        }
+    });
+    //Sorts the options alphabetically
+    types.sort();
+    locations.sort();
+    //Adds each item type to the type dropdown
+    types.forEach(function(type) {
+        const option = document.createElement("option");
+        option.value = type;
+        option.textContent = type;
+        typeFilter.appendChild(option);
+    });
+    //Adds each location to the location dropdown
+    locations.forEach(function(location) {
+        const option = document.createElement("option");
+        option.value = location;
+        option.textContent = location;
+        locationFilter.appendChild(option);
+    });
+}
+
+//Updates the displayed items based on the search and selected filters
 function updateResults(items) {
     const keyword = document.getElementById("item-search").value.trim().toLowerCase();
-    const matches = items.filter(item => item.type.toLowerCase().includes(keyword) || item.description.toLowerCase().includes(keyword));
+    //Gets the selected item type and location
+    const selectedType = document.getElementById("filter-type").value;
+    const selectedLocation = document.getElementById("filter-location").value;
+    //Checks each item against the search and filters
+    const matches = items.filter(function(item) {
+        //Checks if the item matches the keyword search
+        const matchesKeyword = item.type.toLowerCase().includes(keyword) ||
+            item.description.toLowerCase().includes(keyword);
+        //Checks if the item matches the selected type
+        const matchesType = selectedType === "" || item.type === selectedType;
+        //Checks if the item matches the selected location
+        const matchesLocation = selectedLocation === "" || item.location === selectedLocation;
+        //Only displays items that match all active conditions
+        return matchesKeyword && matchesType && matchesLocation;
+    });
 
     if (matches.length === 0) {
         showMessage("No matching items.");

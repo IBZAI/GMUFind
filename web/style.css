@@ -151,3 +151,76 @@ label[for="item-search"] {
     outline: 2px solid white;
     outline-offset: 3px;
 }
+
+
+/*----------------------------------------------*/
+/* Filter-UI */
+
+/*Places the search bar and filter button rightnext to each other*/
+.search-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+/*Styles the filter button*/
+#filter-button {
+    background-color: #ffcc33;
+    color: #03660B;
+    padding: 10px 20px;
+    border: none;
+    border-radius: 6px;
+    font: inherit;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+/*Styles the filter options container*/
+#filter-options {
+    background-color: #ffcc33;
+    color: #03660B;
+    padding: 15px;
+    margin-top: 15px;
+    border-radius: 6px;
+    max-width: 650px;
+}
+
+/*Keeps the filter options hidden until it is actually clicked*/
+#filter-options[hidden] {
+    display: none;
+}
+
+/*Styles the filter labels*/
+#filter-options label {
+    font-weight: bold;
+    margin-right: 5px;
+}
+
+/*Styles both dropdown menus*/
+#filter-options select {
+    padding: 8px;
+    margin-right: 15px;
+    margin-bottom: 8px;
+    border: 1px solid #03660B;
+    border-radius: 5px;
+    font: inherit;
+    max-width: 100%;
+}
+
+/*Styles the clear filters button*/
+#clear-filters {
+    background-color: #03660B;
+    color: white;
+    padding: 8px 12px;
+    border: none;
+    border-radius: 5px;
+    font: inherit;
+    cursor: pointer;
+}
+
+/*Changes button appearance when it is being hovered over*/
+#filter-button:hover,
+#clear-filters:hover {
+    opacity: 0.85;
+}
