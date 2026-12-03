@@ -1,5 +1,7 @@
 const reportForm = document.querySelector(".report-form");
 const itemsContainer = document.getElementById("items-container");
+//The items currently shown on Browse Items (after search and filters), sent to the AI as context
+let currentMatches = [];
 
 //Handles submitting a found item
 if(reportForm)
@@ -70,6 +72,7 @@ if(itemsContainer)
         filterButton.setAttribute("aria-expanded", !filterOptions.hidden);
     });
 
+    setUpAiAssistant();
     loadItems();
 }
 
@@ -169,6 +172,7 @@ function updateResults(items) {
         //Only displays items that match all active conditions
         return matchesKeyword && matchesType && matchesLocation;
     });
+    currentMatches = matches;
 
     if (matches.length === 0) {
         showMessage("No matching items.");
@@ -224,5 +228,151 @@ function renderItemCard(item)
             card.appendChild(paragraph);
         });
 
+        //AI assistance indicator: asks about this one item
+        const askButton = document.createElement("button");
+        askButton.type = "button";
+        askButton.className = "ask-ai-button";
+        askButton.setAttribute("aria-haspopup", "dialog");
+        askButton.textContent = "✨ Ask AI about this item";
+        askButton.addEventListener("click", function() {
+            openAiDialog({
+                label: "Asking about: " + item.type + " found at " + item.location,
+                context: {
+                    page: "Browse Items - item card",
+                    askedAbout: "One found item the student clicked on",
+                    items: [toAiItem(item)]
+                },
+                suggestions: [
+                    "How do I get this item back?",
+                    "What details should I give to prove this item is mine?"
+                ]
+            });
+        });
+        card.appendChild(askButton);
+
         itemsContainer.appendChild(card);
+}
+
+/*----------------------------------------------*/
+/* AI assistance (Patriot AI) */
+
+//Tracks the latest question so an old answer never overwrites a newer one
+let aiRequestId = 0;
+let aiContext = null;
+
+//Keeps only the item details the AI needs (photos are left out)
+function toAiItem(item) {
+    return {
+        type: item.type,
+        description: item.description,
+        date: item.date,
+        location: item.location,
+        holdingLocation: item.holdingLocation
+    };
+}
+
+//Connects the search-row "Ask AI" button and the pop-up's form
+function setUpAiAssistant() {
+    const dialog = document.getElementById("ai-dialog");
+    const searchAskButton = document.getElementById("ask-ai-search");
+    if (!dialog || !searchAskButton) {
+        return;
+    }
+
+    //Asks about every item currently shown, plus the active search and filters
+    searchAskButton.addEventListener("click", function() {
+        const searchText = document.getElementById("item-search").value.trim();
+        const typeFilter = document.getElementById("filter-type").value;
+        const locationFilter = document.getElementById("filter-location").value;
+
+        openAiDialog({
+            label: "Asking about the " + currentMatches.length + " item(s) currently shown",
+            context: {
+                page: "Browse Items - search results",
+                askedAbout: "All found items currently shown after the student's search and filters",
+                searchText: searchText,
+                filters: { type: typeFilter, location: locationFilter },
+                items: currentMatches.map(toAiItem)
+            },
+            suggestions: [
+                "I lost a blue water bottle near the library. Which of these items could be mine?"
+            ]
+        });
+    });
+
+    document.getElementById("ai-close").addEventListener("click", function() {
+        dialog.close();
+    });
+
+    //Closes the pop-up when the dark backdrop around it is clicked
+    dialog.addEventListener("click", function(event) {
+        if (event.target === dialog) {
+            dialog.close();
+        }
+    });
+
+    document.getElementById("ai-form").addEventListener("submit", function(event) {
+        event.preventDefault();
+        askAi();
+    });
+}
+
+//Opens the pop-up for one indicator, with its context and suggested questions
+function openAiDialog(options) {
+    const dialog = document.getElementById("ai-dialog");
+    const suggestions = document.getElementById("ai-suggestions");
+    const questionInput = document.getElementById("ai-question");
+
+    aiRequestId++;
+    aiContext = options.context;
+    document.getElementById("ai-context-label").textContent = options.label;
+    document.getElementById("ai-answer").value = "";
+    document.getElementById("ai-submit").disabled = false;
+    questionInput.value = "";
+
+    //Clicking a suggestion fills in the question box
+    suggestions.replaceChildren();
+    options.suggestions.forEach(function(text) {
+        const chip = document.createElement("button");
+        chip.type = "button";
+        chip.className = "ai-suggestion";
+        chip.textContent = text;
+        chip.addEventListener("click", function() {
+            questionInput.value = text;
+            questionInput.focus();
+        });
+        suggestions.appendChild(chip);
+    });
+
+    dialog.showModal();
+    questionInput.focus();
+}
+
+//Sends the question and context to the server and shows the answer in the pop-up
+async function askAi() {
+    const question = document.getElementById("ai-question").value.trim();
+    const answerBox = document.getElementById("ai-answer");
+    const submitButton = document.getElementById("ai-submit");
+    if (question === "") {
+        return;
+    }
+
+    const requestId = ++aiRequestId;
+    submitButton.disabled = true;
+    answerBox.value = "Thinking...";
+
+    try {
+        const answer = await AIService.ask(question, aiContext);
+        if (requestId === aiRequestId) {
+            answerBox.value = answer;
+        }
+    } catch (error) {
+        if (requestId === aiRequestId) {
+            answerBox.value = error.message || "Could not reach the AI assistant.";
+        }
+    } finally {
+        if (requestId === aiRequestId) {
+            submitButton.disabled = false;
+        }
+    }
 }

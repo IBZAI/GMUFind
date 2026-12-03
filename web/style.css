@@ -224,3 +224,146 @@ label[for="item-search"] {
 #clear-filters:hover {
     opacity: 0.85;
 }
+
+
+/*----------------------------------------------*/
+/* AI assistance (Patriot AI) */
+
+/*The "Ask AI" indicator buttons (search row and item cards)*/
+.ask-ai-button {
+    background-color: white;
+    color: #03660B;
+    padding: 10px 16px;
+    border: 2px solid #03660B;
+    border-radius: 999px;
+    font: inherit;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.item-card .ask-ai-button {
+    margin-top: 8px;
+    padding: 6px 12px;
+    font-size: 14px;
+}
+
+.ask-ai-button:hover,
+#ai-submit:hover,
+.ai-suggestion:hover {
+    opacity: 0.85;
+}
+
+.ask-ai-button:focus-visible,
+#ai-dialog button:focus-visible,
+#ai-dialog textarea:focus-visible {
+    outline: 2px solid #03660B;
+    outline-offset: 2px;
+}
+
+/*The pop-up overlay*/
+#ai-dialog {
+    width: 520px;
+    max-width: calc(100% - 40px);
+    border: none;
+    border-radius: 8px;
+    padding: 24px;
+    background-color: #ffcc33;
+    color: #1a1a1a;
+    font-family: "Segoe UI", sans-serif;
+}
+
+#ai-dialog::backdrop {
+    background-color: rgba(0, 0, 0, 0.55);
+}
+
+.ai-dialog-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.ai-dialog-header h2 {
+    margin: 0;
+    color: #03660B;
+}
+
+#ai-close {
+    background: none;
+    border: none;
+    font-size: 28px;
+    line-height: 1;
+    cursor: pointer;
+    color: #1a1a1a;
+}
+
+#ai-context-label {
+    font-style: italic;
+    margin: 8px 0 12px;
+}
+
+.ai-suggestions-label {
+    font-weight: bold;
+    margin: 0 0 6px;
+}
+
+#ai-suggestions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 14px;
+}
+
+.ai-suggestion {
+    background-color: white;
+    color: #03660B;
+    border: 1px solid #03660B;
+    border-radius: 999px;
+    padding: 6px 12px;
+    font: inherit;
+    font-size: 14px;
+    text-align: left;
+    cursor: pointer;
+}
+
+#ai-form label {
+    display: block;
+    font-weight: bold;
+    margin-bottom: 4px;
+}
+
+#ai-form textarea {
+    box-sizing: border-box;
+    width: 100%;
+    padding: 8px;
+    font: inherit;
+    border: 1px solid #03660B;
+    border-radius: 5px;
+    resize: vertical;
+}
+
+#ai-answer {
+    background-color: #fffbe8;
+}
+
+#ai-submit {
+    display: block;
+    margin: 8px 0 16px auto;
+    background-color: #03660B;
+    color: white;
+    padding: 8px 20px;
+    border: none;
+    border-radius: 5px;
+    font: inherit;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+#ai-submit:disabled {
+    opacity: 0.6;
+    cursor: wait;
+}
+
+.ai-disclaimer {
+    font-size: 13px;
+    margin: 8px 0 0;
+}

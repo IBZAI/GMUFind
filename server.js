@@ -1,6 +1,15 @@
 const express = require("express");
 const path = require("node:path");
+const fs = require("node:fs");
 const Database = require("better-sqlite3");
+
+// Load Patriot AI settings from .env (git-ignored) if it exists
+const envPath = path.join(__dirname, ".env");
+if (fs.existsSync(envPath)) {
+    process.loadEnvFile(envPath);
+}
+const PatriotAI = require("./patriotAI");
+
 const app = express();
 
 app.use(express.static(path.join(__dirname, "web")));
@@ -82,6 +91,62 @@ app.post("/api/items", (req, res) => {
     `).get(result.lastInsertRowid);
     // Return saved item with generated ID
     res.status(201).json(savedItem);
+});
+
+// Keeps only the item fields the AI needs (never the photo, which can be megabytes)
+const AI_ITEM_FIELDS = ["type", "description", "date", "location", "holdingLocation"];
+const MAX_AI_ITEMS = 50;
+const MAX_FIELD_LENGTH = 500;
+const MAX_QUESTION_LENGTH = 500;
+
+function cleanText(value) {
+    return typeof value === "string" ? value.trim().slice(0, MAX_FIELD_LENGTH) : "";
+}
+
+function cleanAiContext(context) {
+    const items = Array.isArray(context?.items) ? context.items.slice(0, MAX_AI_ITEMS) : [];
+    return {
+        page: cleanText(context?.page) || "Browse Items",
+        askedAbout: cleanText(context?.askedAbout),
+        searchText: cleanText(context?.searchText),
+        filters: {
+            type: cleanText(context?.filters?.type) || "All Types",
+            location: cleanText(context?.filters?.location) || "All Locations"
+        },
+        items: items.map(function(item) {
+            const cleaned = {};
+            AI_ITEM_FIELDS.forEach(function(field) {
+                cleaned[field] = cleanText(item?.[field]);
+            });
+            return cleaned;
+        })
+    };
+}
+
+// POST a question plus its UI context to Patriot AI and return the answer
+app.post("/api/ai/ask", async (req, res) => {
+    const { question, context } = req.body || {};
+
+    if (typeof question !== "string" || question.trim() === "") {
+        return res.status(400).json({ error: "Type a question for the AI assistant." });
+    }
+    if (question.length > MAX_QUESTION_LENGTH) {
+        return res.status(400).json({ error: `Keep your question under ${MAX_QUESTION_LENGTH} characters.` });
+    }
+    if (!PatriotAI.isConfigured()) {
+        return res.status(503).json({ error: "AI assistance is not set up on this server (missing .env settings)." });
+    }
+
+    try {
+        const answer = await PatriotAI.ask(question.trim(), cleanAiContext(context));
+        res.json({ question: question.trim(), answer });
+    } catch (error) {
+        console.error("Patriot AI request failed:", error.message);
+        if (error.code === "content_filter") {
+            return res.status(400).json({ error: "The AI service could not answer that question. Try rewording it." });
+        }
+        res.status(502).json({ error: "The AI assistant is unavailable right now. Please try again later." });
+    }
 });
 
 // Start server
